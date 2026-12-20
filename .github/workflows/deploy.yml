@@ -18,39 +18,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Upload site over SFTP
-        env:
-          HOST: ${{ secrets.BLUEHOST_HOST }}
-          PORT: ${{ secrets.BLUEHOST_PORT }}
-          USERNAME: ${{ secrets.BLUEHOST_USERNAME }}
-          PRIVATE_KEY: ${{ secrets.BLUEHOST_SSH_PRIVATE_KEY }}
-          KNOWN_HOSTS: ${{ secrets.BLUEHOST_KNOWN_HOSTS }}
-          DOCUMENT_ROOT: ${{ secrets.BLUEHOST_DOCUMENT_ROOT }}
-        shell: bash
+      - name: Prepare site files
         run: |
-          set -euo pipefail
-          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
-          [[ "$USERNAME" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
-          [[ "$PORT" =~ ^[0-9]{1,5}$ ]] && (( 10#$PORT >= 1 && 10#$PORT <= 65535 ))
-          [[ "$DOCUMENT_ROOT" =~ ^/?[a-zA-Z0-9._/-]+$ ]]
-          [[ -n "$PRIVATE_KEY" && -n "$KNOWN_HOSTS" ]]
-
-          workdir="$(mktemp -d)"
-          trap 'rm -rf "$workdir"' EXIT
-          chmod 700 "$workdir"
-          printf '%s\n' "$PRIVATE_KEY" > "$workdir/key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$workdir/known_hosts"
-          chmod 600 "$workdir/key"
-          cp index.html "$workdir/"
-          cp -R static "$workdir/"
-          find "$workdir/static" -name .DS_Store -delete
-          cd "$workdir"
-          sftp -b - -P "$PORT" -i "$workdir/key" \
-            -o BatchMode=yes -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes \
-            -o "UserKnownHostsFile=$workdir/known_hosts" \
-            -o GlobalKnownHostsFile=/dev/null "$USERNAME@$HOST" <<EOF
-          cd $DOCUMENT_ROOT
-          put -r static
-          put index.html
-          EOF
+          mkdir -p deploy/static
+          cp index.html deploy/
+          cp static/style.css static/bsc-bock.svg deploy/static/
+      - name: Upload site over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
+        with:
+          server: ${{ secrets.BLUEHOST_FTP_SERVER }}
+          username: ${{ secrets.BLUEHOST_FTP_USERNAME }}
+          password: ${{ secrets.BLUEHOST_FTP_PASSWORD }}
+          port: ${{ secrets.BLUEHOST_FTP_PORT || '21' }}
+          protocol: ftps
+          security: strict
+          local-dir: ./deploy/
+          server-dir: ${{ secrets.BLUEHOST_FTP_SERVER_DIR }}
