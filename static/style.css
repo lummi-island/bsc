@@ -1,7 +1,7 @@
 :root {
     --light: #f4d4af;
     --dark: #153b33;
-    --bg: var(--light);
+    --bg: white;
     --fg: var(--dark);
 }
 
