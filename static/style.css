@@ -8,26 +8,45 @@
 html {
     background: var(--bg);
     color: var(--fg);
-    &> body 
-        display: flex;
-        flex-direction: column;
-        justify-content: space-around;
-        margin: .6ch;
-        border: .3ch solid var(--fg);
-        min-height: 100vh;
-        & > * {
-            margin-left: auto;
-            margin-right: auto;
-            text-align: center;
-        }
-    
-    
+}
+
+html > body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    margin: .6ch;
+    border: .3ch solid var(--fg);
+    min-height: 100vh;
+}
+
+body > * {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
 }
 
 img.logo {
     margin: 2ch;
     max-width: 60%;
     height: auto;
+}
+
+nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 0 1rem;
+    list-style: none;
+}
+
+nav a {
+    color: inherit;
+}
+
+nav a[aria-disabled="true"] {
+    opacity: .5;
+    cursor: not-allowed;
 }
 
 @media (max-width: 600px) {
