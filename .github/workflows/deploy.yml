@@ -29,11 +29,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
-          [[ "$USERNAME" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
-          [[ "$PORT" =~ ^[0-9]{1,5}$ ]] && (( 10#$PORT >= 1 && 10#$PORT <= 65535 ))
-          [[ "$DOCUMENT_ROOT" =~ ^/?[a-zA-Z0-9._/-]+$ ]]
-          [[ -n "$PRIVATE_KEY" && -n "$KNOWN_HOSTS" ]]
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || { echo "::error::BLUEHOST_HOST must be an SSH hostname, not a URL."; exit 1; }
+          [[ "$USERNAME" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || { echo "::error::BLUEHOST_USERNAME is missing or has an invalid format."; exit 1; }
+          if ! [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || ! (( 10#$PORT >= 1 && 10#$PORT <= 65535 )); then
+            echo "::error::BLUEHOST_PORT must be a number from 1 to 65535."
+            exit 1
+          fi
+          [[ "$DOCUMENT_ROOT" =~ ^/?[a-zA-Z0-9._/-]+$ ]] || { echo "::error::BLUEHOST_DOCUMENT_ROOT is missing or has an invalid format."; exit 1; }
+          [[ -n "$PRIVATE_KEY" ]] || { echo "::error::BLUEHOST_SSH_PRIVATE_KEY is missing."; exit 1; }
+          [[ -n "$KNOWN_HOSTS" ]] || { echo "::error::BLUEHOST_KNOWN_HOSTS is missing."; exit 1; }
 
           workdir="$(mktemp -d)"
           trap 'rm -rf "$workdir"' EXIT

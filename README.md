@@ -62,7 +62,9 @@ This is a static site; no build step or server-side runtime is needed.
 
    Do not add the private key to the repository or paste it into workflow files
    or logs. The workflow rejects hostnames, usernames, ports, and document-root
-   values outside its expected formats.
+   values outside its expected formats. If deployment fails during validation,
+   check the Actions error for the secret to correct; secret values are not
+   displayed. Update the secret in repository settings, then rerun the workflow.
 6. To manually back up and copy the site with `scp`, set the connection values
    below to the same values you used when creating the repository secrets. Run
    these commands from the directory containing `index.html`:
