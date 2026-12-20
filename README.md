@@ -29,8 +29,8 @@ This is a static site; no build step or server-side runtime is needed.
    the public key entry and display its fingerprint:
 
    ```sh
-   ssh-keyscan -p BLUEHOST_PORT BLUEHOST_HOST > known_hosts
-   ssh-keygen -lf known_hosts
+   ssh-keyscan -p BLUEHOST_PORT BLUEHOST_HOST > ~/.ssh/bsc-bluehost-known_hosts
+   ssh-keygen -lf ~/.ssh/bsc-bluehost-known_hosts
    ```
 
    Replace the uppercase placeholders with the actual port and hostname.
@@ -40,13 +40,14 @@ This is a static site; no build step or server-side runtime is needed.
 
    ```sh
    ssh -i ~/.ssh/bsc-bluehost -p BLUEHOST_PORT \
-     -o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes \
+     -o "UserKnownHostsFile=$HOME/.ssh/bsc-bluehost-known_hosts" \
+     -o StrictHostKeyChecking=yes \
      BLUEHOST_USERNAME@BLUEHOST_HOST
    ```
 
    Close the connection after confirming login. If SSH uses a non-standard
    port, keep the `[hostname]:port` form that `ssh-keyscan` puts in
-   `known_hosts`.
+   `bsc-bluehost-known_hosts`.
 5. Add these repository secrets under **Settings → Secrets and variables →
    Actions** (use **New repository secret** for each):
 
@@ -56,17 +57,52 @@ This is a static site; no build step or server-side runtime is needed.
    | `BLUEHOST_PORT` | SSH port as a number, such as `22` |
    | `BLUEHOST_USERNAME` | Bluehost SSH username |
    | `BLUEHOST_SSH_PRIVATE_KEY` | Entire contents of `~/.ssh/bsc-bluehost`, including the `BEGIN` and `END` lines |
-   | `BLUEHOST_KNOWN_HOSTS` | Entire contents of the verified `known_hosts` file |
+   | `BLUEHOST_KNOWN_HOSTS` | Entire contents of the verified `~/.ssh/bsc-bluehost-known_hosts` file |
    | `BLUEHOST_DOCUMENT_ROOT` | Domain document root, such as `public_html` or `/home/username/public_html` |
 
    Do not add the private key to the repository or paste it into workflow files
    or logs. The workflow rejects hostnames, usernames, ports, and document-root
    values outside its expected formats.
-6. Push to `main`, or choose **Deploy to Bluehost** in the Actions tab and run
+6. To manually back up and copy the site with `scp`, set the connection values
+   below to the same values you used when creating the repository secrets. Run
+   these commands from the directory containing `index.html`:
+
+   ```sh
+   HOST="BLUEHOST_HOST"
+   PORT="BLUEHOST_PORT"
+   USERNAME="BLUEHOST_USERNAME"
+   DOCUMENT_ROOT="BLUEHOST_DOCUMENT_ROOT"
+   SERVER="$USERNAME@$HOST"
+   KEY="$HOME/.ssh/bsc-bluehost"
+   KNOWN_HOSTS="$HOME/.ssh/bsc-bluehost-known_hosts"
+   SCP_OPTIONS=(-P "$PORT" -i "$KEY" -o "UserKnownHostsFile=$KNOWN_HOSTS" \
+     -o StrictHostKeyChecking=yes)
+   SSH_OPTIONS=(-p "$PORT" -i "$KEY" -o "UserKnownHostsFile=$KNOWN_HOSTS" \
+     -o StrictHostKeyChecking=yes)
+
+   BACKUP_DIR="$HOME/bsc-bluehost-backup-$(date +%Y%m%d-%H%M%S)"
+   mkdir -p "$BACKUP_DIR"
+   scp "${SCP_OPTIONS[@]}" -r "$SERVER:$DOCUMENT_ROOT" "$BACKUP_DIR/"
+
+   ssh "${SSH_OPTIONS[@]}" "$SERVER" "mkdir -p '$DOCUMENT_ROOT/static'"
+   scp "${SCP_OPTIONS[@]}" index.html "$SERVER:$DOCUMENT_ROOT/"
+   scp "${SCP_OPTIONS[@]}" static/style.css static/bsc-bock.svg \
+     "$SERVER:$DOCUMENT_ROOT/static/"
+   ```
+
+   Replace each quoted placeholder with the corresponding actual value. The
+   document-root value must use only letters, numbers, `.`, `_`, `-`, and `/`
+   (no spaces). The backup is downloaded to a timestamped directory in
+   your home folder, not stored in the publicly served document root. Check
+   that the backup completed before copying files. These commands only replace
+   the site's HTML, stylesheet, and logo; they do not delete other files on
+   Bluehost.
+7. For automated deployment, push to `main`, or choose **Deploy to Bluehost**
+   in the Actions tab and run
    it for `main`. The workflow uploads `index.html` and the `static/` directory
    using SFTP over SSH, with strict host-key checking. It does not delete remote
    files. Other branches are not deployed.
-7. Enable SSL for the domain in Bluehost and wait for the certificate to be
+8. Enable SSL for the domain in Bluehost and wait for the certificate to be
    issued. Visit `https://beachstorecafe.com/` and confirm the page, logo, and
    styling load. Also check the site on a phone-sized screen.
 
